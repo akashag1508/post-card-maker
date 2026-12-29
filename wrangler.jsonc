@@ -1,0 +1,7 @@
+{
+  "name": "post-card-maker",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": true,
+  "routes": [{ "pattern": "cards.agakash.com", "custom_domain": true }],
+  "assets": { "directory": "./public" }
+}

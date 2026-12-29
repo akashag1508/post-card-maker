@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Post Card Maker: turn a post into a card or carousel</title>
+<meta name="description" content="Free tool: paste a post and download a clean card, carousel PNGs or a LinkedIn PDF. Your text and photo stay in your browser.">
+<link rel="canonical" href="https://cards.agakash.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Post Card Maker">
+<meta property="og:description" content="Paste a post. Download a card, a carousel or a LinkedIn PDF.">
+<meta property="og:url" content="https://cards.agakash.com/">
+<meta property="og:image" content="https://cards.agakash.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EEF0F3; --panel: #FFFFFF; --ink: #16181C; --muted: #5C6470;
+  --line: #D9DDE3; --accent: #1F5FD6; --accent-ink: #FFFFFF; --field: #F7F8FA;
+  --warn: #A15C00;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1114; --panel: #181B20; --ink: #E8EAED; --muted: #9AA3AE;
+    --line: #2A2F37; --accent: #6E9BFF; --accent-ink: #0F1114; --field: #20242A;
+    --warn: #E8A75A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1114; --panel: #181B20; --ink: #E8EAED; --muted: #9AA3AE;
+  --line: #2A2F37; --accent: #6E9BFF; --accent-ink: #0F1114; --field: #20242A;
+  --warn: #E8A75A;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: Inter, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px; line-height: 1.45;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto; padding: 24px 20px 40px;
+  display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 28px; align-items: start;
+}
+@media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 700; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.group + .group { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.group h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+label { display: block; font-weight: 500; margin: 10px 0 4px; }
+input[type=text], textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+}
+textarea { min-height: 230px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, .file-btn:focus-within {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.photo-row { display: flex; gap: 12px; align-items: center; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--field); border: 1px solid var(--line); object-fit: cover; flex: none; }
+.file-btn { position: relative; display: inline-block; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 10px; }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; border: 0; background: transparent; color: var(--ink); padding: 7px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.meta { color: var(--muted); font-size: 13px; margin-top: 6px; min-height: 18px; }
+.meta.warn, .limits .over { color: var(--warn); }
+.limits { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.canvas-box { display: flex; justify-content: center; }
+canvas#card {
+  display: block; width: auto; height: auto; max-width: min(100%, 560px); max-height: 78vh;
+  border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(15, 20, 30, 0.12);
+}
+.actions { display: flex; gap: 10px; margin-top: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.btn { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 18px; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.status { color: var(--muted); font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: 13px; text-align: center; }
+.foot a { color: var(--accent); }
+.wrap > section { min-width: 0; }
+@media (max-width: 480px) { .wrap { padding: 16px 12px 32px; grid-template-columns: minmax(0, 1fr); } .seg button { padding: 9px 10px; } }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section>
+    <h1>Post card maker</h1>
+    <p class="sub">Set your profile once. Paste a post, download a card or a carousel.</p>
+
+    <div class="panel">
+      <div class="group">
+        <h2>Profile</h2>
+        <p class="hint">Saved in this browser, so you only fill it once. Your text and photo never leave your device.</p>
+        <div class="photo-row">
+          <img id="avatarPreview" class="avatar" alt="Your photo" src="/favicon.svg">
+          <label class="file-btn">Upload photo<input id="photo" type="file" accept="image/*"></label>
+        </div>
+        <label for="name">Name</label>
+        <input id="name" type="text" placeholder="Your name" autocomplete="off">
+        <label for="handle">Handle</label>
+        <input id="handle" type="text" placeholder="@yourhandle" autocomplete="off">
+        <div class="row">
+          <label class="check"><input id="verified" type="checkbox"> Show blue tick (only for your own name)</label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Post</h2>
+        <label for="text">Text</label>
+        <textarea id="text" placeholder="Paste the post. A blank line starts a new paragraph. A line with only --- starts a new slide."></textarea>
+        <div id="fitMeta" class="meta"></div>
+        <div id="limits" class="limits"></div>
+        <label for="tags">Tags (optional)</label>
+        <input id="tags" type="text" placeholder="#AIProducts #Evals" autocomplete="off">
+        <div class="row">
+          <label class="check"><input id="hook" type="checkbox"> Make the first paragraph a big hook</label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Format</h2>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Layout">
+            <button type="button" data-mode="single">One card</button>
+            <button type="button" data-mode="carousel">Carousel</button>
+          </div>
+          <div class="seg" role="group" aria-label="Card colour">
+            <button type="button" data-card="light">Light</button>
+            <button type="button" data-card="dim">Dim</button>
+            <button type="button" data-card="dark">Dark</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Size">
+            <button type="button" data-size="portrait">Portrait 4:5</button>
+            <button type="button" data-size="square">Square 1:1</button>
+            <button type="button" data-size="story">Story 9:16</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Preview">
+    <div class="canvas-box"><canvas id="card" width="1080" height="1350" aria-label="Card preview"></canvas></div>
+    <div class="actions" id="pager">
+      <button id="prev" class="btn ghost" type="button">Previous</button>
+      <span id="pageNo"></span>
+      <button id="next" class="btn ghost" type="button">Next</button>
+    </div>
+    <div class="actions">
+      <button id="download" class="btn" type="button">Download PNG</button>
+      <button id="allPng" class="btn ghost" type="button">All slides (PNG)</button>
+      <button id="pdf" class="btn ghost" type="button">LinkedIn PDF</button>
+    </div>
+    <div class="actions">
+      <button id="copyText" class="btn ghost" type="button">Copy post text</button>
+      <button id="copyAlt" class="btn ghost" type="button">Copy alt text</button>
+      <button id="clear" class="btn ghost" type="button">Clear post</button>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </section>
+</main>
+<footer class="foot">
+  <p>Built by <a href="https://www.agakash.com">Akash Agrawal</a> &middot; <a href="https://github.com/akashag1508/post-card-maker">Source on GitHub</a></p>
+  <p>Privacy: your post, name and photo stay in your browser and are never uploaded. Fonts load from Google Fonts, and the host may count page views without cookies. Make cards only in your own name or with permission.</p>
+</footer>
+
+<script>
+(function () {
+  const KEY = 'postcard:v1';
+  const W = 1080;
+  const HEIGHTS = { portrait: 1350, square: 1080, story: 1920 };
+  const CARD = {
+    light: { bg: '#FFFFFF', text: '#0F1419', muted: '#536471', tag: '#1D9BF0', blank: '#E6ECF0' },
+    dim:   { bg: '#15202B', text: '#F7F9F9', muted: '#8B98A5', tag: '#1D9BF0', blank: '#2F3B47' },
+    dark:  { bg: '#000000', text: '#E7E9EA', muted: '#8B9299', tag: '#1D9BF0', blank: '#2F3336' }
+  };
+  const FONT = 'Inter, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const X = 96, AVATAR = 116, HEAD = AVATAR + 56, MAXW = W - X * 2;
+  const SLIDE_FS = 44, MIN_GOOD = 34, MIN_FS = 26;
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('card'), ctx = canvas.getContext('2d');
+  const FIELDS = ['name', 'handle', 'text', 'tags'];
+  const els = {}; FIELDS.forEach(k => els[k] = $(k));
+
+  const state = { name: '', handle: '', verified: false, photo: '', text: '', tags: '',
+                  size: 'portrait', theme: 'light', mode: 'single', hook: false };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  if (!CARD[state.theme]) state.theme = 'light';
+  // cards.agakash.com/#demo shows a sample card (used for the share image).
+  if (location.hash === '#demo') Object.assign(state, { name: 'Your Name', handle: '@yourhandle', photo: '', tags: '',
+    text: 'Turn any post into a clean card.\n\nLong posts split into readable slides.\n\nDownload PNG or a LinkedIn PDF.' });
+  if (!HEIGHTS[state.size]) state.size = 'portrait';
+
+  let photoImg = null, downloads = null, pages = [], page = 0;
+
+  const persist = () => { if (location.hash === '#demo') return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const say = (msg) => { $('status').textContent = msg; };
+
+  function loadPhoto() {
+    const prev = $('avatarPreview');
+    if (!state.photo) { photoImg = null; prev.src = '/favicon.svg'; return; }
+    const img = new Image();
+    img.onload = () => { photoImg = img; schedule(); };
+    img.src = state.photo;
+    prev.src = state.photo;
+  }
+
+  // ---------- layout ----------
+  const font = (weight, fs) => { ctx.font = `${weight} ${fs}px ${FONT}`; };
+
+  function breakLongWord(word) {
+    const parts = []; let cur = '';
+    for (const ch of word) {
+      if (ctx.measureText(cur + ch).width > MAXW && cur) { parts.push(cur); cur = ch; }
+      else cur += ch;
+    }
+    if (cur) parts.push(cur);
+    return parts;
+  }
+
+  function wrap(para) {
+    const out = [];
+    for (const raw of para.split('\n')) {
+      let line = '';
+      for (const w of raw.trim().split(/ +/)) {
+        if (!w) continue;
+        for (const piece of (ctx.measureText(w).width > MAXW ? breakLongWord(w) : [w])) {
+          const test = line ? line + ' ' + piece : piece;
+          if (!line || ctx.measureText(test).width <= MAXW) line = test;
+          else { out.push(line); line = piece; }
+        }
+      }
+      if (line) out.push(line);
+    }
+    return out;
+  }
+
+  const paragraphs = (text) => text.replace(/\r/g, '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+
+  // A block is one paragraph (or the tags), already wrapped at its own size.
+  function block(para, fs, weight, colour) {
+    font(weight, fs);
+    return { fs, weight, colour, lines: wrap(para), lineH: fs * 1.34, gap: fs * 0.72 };
+  }
+  const heightOf = (blocks) => blocks.reduce((h, b, i) => h + (i ? b.gap : 0) + b.lines.length * b.lineH, 0);
+
+  const margins = () => state.size === 'story' ? 250 : 90;
+  const room = (footer) => HEIGHTS[state.size] - margins() * 2 - HEAD - (footer ? 80 : 0);
+
+  function singleLayout() {
+    const paras = paragraphs(state.text.replace(/^\s*---\s*$/gm, ''));
+    let blocks = [], fs = 56;
+    for (; fs >= MIN_FS; fs--) {
+      blocks = paras.map((p, i) => (state.hook && i === 0)
+        ? block(p, Math.round(fs * 1.35), 700, 'text')
+        : block(p, fs, 400, 'text'));
+      if (state.tags.trim()) blocks.push(block(state.tags.trim(), Math.min(Math.round(fs * 0.82), 40), 500, 'tag'));
+      if (heightOf(blocks) <= room(false)) return { pages: [blocks], fs, fits: true };
+    }
+    return { pages: [blocks], fs: MIN_FS, fits: false };
+  }
+
+  function carouselLayout() {
+    const out = []; let cur = [];
+    const flush = () => { if (cur.length) out.push(cur); cur = []; };
+    const add = (b) => {
+      if (heightOf(cur.concat(b)) <= room(true)) { cur.push(b); return; }
+      flush();
+      while (b.lines.length * b.lineH > room(true)) {
+        const n = Math.floor(room(true) / b.lineH);
+        out.push([Object.assign({}, b, { lines: b.lines.slice(0, n) })]);
+        b = Object.assign({}, b, { lines: b.lines.slice(n) });
+      }
+      cur.push(b);
+    };
+    let first = true;
+    for (const section of state.text.replace(/\r/g, '').split(/^\s*---\s*$/m)) {
+      for (const p of paragraphs(section)) {
+        if (first && state.hook) { add(block(p, 68, 700, 'text')); flush(); }
+        else add(block(p, SLIDE_FS, 400, 'text'));
+        first = false;
+      }
+      flush();
+    }
+    if (state.tags.trim() && out.length) {
+      cur = out.pop();
+      add(block(state.tags.trim(), 34, 500, 'tag'));
+      flush();
+    }
+    return { pages: out.length ? out : [[]], fs: SLIDE_FS, fits: true };
+  }
+
+  // ---------- drawing ----------
+  function drawBadge(x, cy, r) {
+    ctx.beginPath(); ctx.arc(x + r, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#1D9BF0'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.52, cy + r * 0.02);
+    ctx.lineTo(x + r * 0.88, cy + r * 0.38);
+    ctx.lineTo(x + r * 1.5, cy - r * 0.34);
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = r * 0.26; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  const initials = (name) => (name || '').trim().split(/\s+/).slice(0, 2).map(s => s[0] || '').join('').toUpperCase() || '?';
+  const handleText = () => { const h = state.handle.trim() || '@yourhandle'; return h.startsWith('@') ? h : '@' + h; };
+
+  function draw(i) {
+    const H = HEIGHTS[state.size];
+    if (canvas.height !== H) canvas.height = H;
+    const c = CARD[state.theme];
+    const blocks = pages[i] || [];
+    const many = pages.length > 1;
+    ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+
+    const total = HEAD + heightOf(blocks);
+    let y = Math.max(margins(), (H - total - (many ? 80 : 0)) / 2);
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(X + AVATAR / 2, y + AVATAR / 2, AVATAR / 2, 0, Math.PI * 2); ctx.clip();
+    if (photoImg) ctx.drawImage(photoImg, X, y, AVATAR, AVATAR);
+    else {
+      ctx.fillStyle = c.blank; ctx.fillRect(X, y, AVATAR, AVATAR);
+      ctx.fillStyle = c.muted; font(600, 44); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(initials(state.name), X + AVATAR / 2, y + AVATAR / 2 + 2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    }
+    ctx.restore();
+
+    const tx = X + AVATAR + 28;
+    const name = state.name.trim() || 'Your name';
+    ctx.fillStyle = c.text; font(700, 42);
+    ctx.fillText(name, tx, y + 12);
+    if (state.verified) drawBadge(tx + ctx.measureText(name).width + 12, y + 35, 19);
+    ctx.fillStyle = c.muted; font(400, 36);
+    ctx.fillText(handleText(), tx, y + 66);
+    y += HEAD;
+
+    blocks.forEach((b, n) => {
+      if (n) y += b.gap;
+      font(b.weight, b.fs);
+      ctx.fillStyle = c[b.colour];
+      for (const l of b.lines) {
+        if (y + b.lineH <= H - 40) ctx.fillText(l, X, y + (b.lineH - b.fs * 1.2) / 2);
+        y += b.lineH;
+      }
+    });
+
+    if (many) {
+      const fy = H - margins() - 34;
+      ctx.fillStyle = c.muted; font(500, 32);
+      ctx.fillText(`${i + 1} / ${pages.length}`, X, fy);
+      ctx.textAlign = 'right';
+      ctx.fillText(i < pages.length - 1 ? 'Swipe \u2192' : handleText(), W - X, fy);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function limits() {
+    const full = [state.text.trim(), state.tags.trim()].filter(Boolean).join('\n\n');
+    const box = $('limits'); box.textContent = '';
+    if (!full) return;
+    [['X (free)', 280], ['Threads', 500], ['Instagram', 2200], ['LinkedIn', 3000]].forEach(([n, max]) => {
+      const s = document.createElement('span');
+      s.textContent = `${n} ${full.length}/${max}`;
+      if (full.length > max) s.className = 'over';
+      box.appendChild(s);
+    });
+  }
+
+  function render() {
+    const m = state.mode === 'carousel' ? carouselLayout() : singleLayout();
+    pages = m.pages;
+    page = Math.min(page, pages.length - 1);
+    draw(page);
+
+    const many = pages.length > 1;
+    $('pager').hidden = !many; $('allPng').hidden = !many;
+    $('pageNo').textContent = `Slide ${page + 1} of ${pages.length}`;
+    $('prev').disabled = page === 0; $('next').disabled = page === pages.length - 1;
+
+    const meta = $('fitMeta');
+    const words = (state.text.trim().match(/\S+/g) || []).length;
+    let msg = '', warn = false;
+    if (words && state.mode === 'carousel') {
+      msg = `${words} words on ${pages.length} slide${many ? 's' : ''}.`;
+      if (pages.length > 10) { msg += ' Aim for 10 or fewer.'; warn = true; }
+    } else if (words) {
+      if (!m.fits) { msg = `${words} words. Too long for one card: switch to Carousel.`; warn = true; }
+      else if (m.fs < MIN_GOOD) { msg = `${words} words. ${m.fs} px is hard to read on a phone: switch to Carousel.`; warn = true; }
+      else msg = `${words} words. Text size ${m.fs} px.`;
+    }
+    meta.textContent = msg; meta.classList.toggle('warn', warn);
+    limits();
+    syncSeg();
+  }
+
+  let timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 80); }
+
+  function syncSeg() {
+    [['size', 'size'], ['card', 'theme'], ['mode', 'mode']].forEach(([attr, key]) => {
+      document.querySelectorAll(`button[data-${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === state[key])));
+    });
+  }
+
+  // ---------- files ----------
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function stamp() {
+    const d = new Date();
+    return `post-card-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+  }
+  const toBlob = (type, q) => new Promise(r => canvas.toBlob(r, type, q));
+
+  async function save(filename, data) {
+    if (!downloads) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(data); a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      say(`Saving ${filename}. If nothing appears, right-click the preview and save the image.`);
+      return true;
+    }
+    try { await downloads.save({ filename, data }); say(`Saved ${filename}.`); return true; }
+    catch (err) {
+      const code = err && err.code;
+      if (code === 'declined') say('Download cancelled.');
+      else if (code === 'rate_limited') say('A save prompt is already open. Try again in a moment.');
+      else say('Saving did not work here. Right-click the preview and choose Save image as.');
+      return false;
+    }
+  }
+
+  async function downloadAll() {
+    const base = stamp();
+    for (let i = 0; i < pages.length; i++) {
+      draw(i);
+      const ok = await save(`${base}-${pad2(i + 1)}.png`, await toBlob('image/png'));
+      if (!ok) break;
+    }
+    draw(page);
+  }
+
+  // Minimal PDF writer: one JPEG per page.
+  async function makePdf() {
+    const enc = new TextEncoder(), chunks = [], offsets = [];
+    let length = 0;
+    const put = (d) => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); length += b.length; };
+    const obj = (id, body, stream) => {
+      offsets[id] = length;
+      put(`${id} 0 obj\n${body}\n`);
+      if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); }
+      put('endobj\n');
+    };
+    const H = HEIGHTS[state.size], n = pages.length;
+    put('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+    for (let i = 0; i < n; i++) {
+      const p = 3 + i * 3;
+      draw(i);
+      const jpg = new Uint8Array(await (await toBlob('image/jpeg', 0.95)).arrayBuffer());
+      const content = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+      obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+      obj(p + 1, `<< /Length ${content.length} >>`, content);
+      obj(p + 2, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+    }
+    const xref = length, size = 3 + n * 3;
+    put(`xref\n0 ${size}\n0000000000 65535 f \n`);
+    for (let id = 1; id < size; id++) put(String(offsets[id]).padStart(10, '0') + ' 00000 n \n');
+    put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    draw(page);
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+
+  async function copy(value, label) {
+    if (!value) { say('Add the post text first.'); return; }
+    try { await navigator.clipboard.writeText(value); }
+    catch (e) {
+      const t = document.createElement('textarea');
+      t.value = value; document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove();
+      if (!ok) { say('Copy is blocked here. Select the text box and copy.'); return; }
+    }
+    say(`${label} copied.`);
+  }
+
+  // ---------- inputs ----------
+  FIELDS.forEach(k => {
+    els[k].value = state[k];
+    els[k].addEventListener('input', () => { state[k] = els[k].value; persist(); schedule(); });
+  });
+  ['verified', 'hook'].forEach(k => {
+    $(k).checked = !!state[k];
+    $(k).addEventListener('change', () => { state[k] = $(k).checked; persist(); schedule(); });
+  });
+  // Buttons only: the page root also carries data-theme, so never match that attribute here.
+  [['size', 'size'], ['card', 'theme'], ['mode', 'mode']].forEach(([attr, key]) => {
+    document.querySelectorAll(`button[data-${attr}]`).forEach(b => b.addEventListener('click', () => {
+      state[key] = b.dataset[attr]; if (key !== 'theme') page = 0; persist(); render();
+    }));
+  });
+
+  $('photo').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const S = 320, side = Math.min(img.width, img.height);
+        const off = document.createElement('canvas'); off.width = S; off.height = S;
+        off.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+        state.photo = off.toDataURL('image/jpeg', 0.9);
+        persist(); loadPhoto(); schedule();
+      };
+      img.onerror = () => say('That file couldn’t be read as an image. Try a JPG or PNG.');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $('prev').addEventListener('click', () => { page--; render(); });
+  $('next').addEventListener('click', () => { page++; render(); });
+  $('download').addEventListener('click', async () => {
+    draw(page);
+    await save(`${stamp()}${pages.length > 1 ? '-' + pad2(page + 1) : ''}.png`, await toBlob('image/png'));
+  });
+  $('allPng').addEventListener('click', downloadAll);
+  $('pdf').addEventListener('click', async () => save(`${stamp()}.pdf`, await makePdf()));
+  $('copyText').addEventListener('click', () => copy([state.text.replace(/^\s*---\s*$\n?/gm, '').trim(), state.tags.trim()].filter(Boolean).join('\n\n'), 'Post text'));
+  $('copyAlt').addEventListener('click', () => copy(state.text.trim() ? `Text card by ${state.name.trim() || 'the author'}: ${state.text.replace(/---/g, '').replace(/\s+/g, ' ').trim()}` : '', 'Alt text'));
+  $('clear').addEventListener('click', () => {
+    state.text = ''; state.tags = ''; els.text.value = ''; els.tags.value = ''; page = 0;
+    persist(); render(); els.text.focus();
+  });
+
+  // ---------- startup ----------
+  loadPhoto();
+  render();
+  if (document.fonts && document.fonts.load) {
+    Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 40px Inter`))).then(render).catch(() => {});
+  }
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then(ns => { downloads = ns; }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

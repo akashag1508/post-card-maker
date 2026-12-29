@@ -169,9 +169,8 @@
     document.querySelector('.consent')?.remove();
     const button = (label, value, ghost) => el('button', { class: 'btn small' + (ghost ? ' ghost' : ''), type: 'button', onclick: () => choose(value) }, label);
     document.body.appendChild(el('div', { class: 'consent', role: 'dialog', 'aria-label': 'Cookies' },
-      el('span', {}, mode === 'notice' ? 'This site uses analytics cookies to see what is useful. No ads. ' : 'May we use analytics cookies to see what is useful? No ads. ', el('a', { href: '/privacy' }, 'Privacy')),
-      mode === 'notice' ? button('OK', 'accepted') : button('Accept', 'accepted'),
-      button('No thanks', 'declined', true)));
+      el('span', {}, mode === 'notice' ? 'This site uses analytics cookies to see what is useful. No ads. ' : 'May we use analytics cookies to see what is useful? No ads. ', el('a', { href: '/privacy' }, mode === 'notice' ? 'Privacy and settings' : 'Privacy')),
+      ...(mode === 'notice' ? [button('OK', 'accepted')] : [button('Accept', 'accepted'), button('No thanks', 'declined', true)])));
   }
   $('cookieSettings').addEventListener('click', () => banner('choice'));
   const consent = get(CK);

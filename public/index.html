@@ -95,10 +95,23 @@ canvas#card {
 .wrap > section { min-width: 0; }
 @media (max-width: 480px) { .wrap { padding: 16px 12px 32px; grid-template-columns: minmax(0, 1fr); } .seg button { padding: 9px 10px; } }
 @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+.box { margin: 14px auto 0; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+.box h3 { margin: 0 24px 6px 0; font-size: 16px; }
+.box p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.box input[type=email], .box input[type=tel] { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; }
+.box .check { font-size: 13px; align-items: flex-start; margin-bottom: 10px; }
+.box .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.box ol { padding-left: 20px; margin: 0; } .box li { margin-bottom: 8px; }
+.btn.small { padding: 5px 10px; font-size: 13px; }
+a.btn { text-decoration: none; display: inline-block; }
+.share { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.consent { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; max-width: 720px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 13px; }
+.consent span { flex: 1 1 260px; }
 [hidden] { display: none !important; }
 </style>
 </head>
-<body>
+<body data-clarity-mask="true">
 <main class="wrap">
   <section>
     <h1>Post card maker</h1>
@@ -107,7 +120,7 @@ canvas#card {
     <div class="panel">
       <div class="group">
         <h2>Profile</h2>
-        <p class="hint">Saved in this browser, so you only fill it once. Your text and photo never leave your device.</p>
+        <p class="hint">Saved in this browser, so you only fill it once. Your card text and photo never leave your device.</p>
         <div class="photo-row">
           <img id="avatarPreview" class="avatar" alt="Your photo" src="/favicon.svg">
           <label class="file-btn">Upload photo<input id="photo" type="file" accept="image/*"></label>
@@ -131,6 +144,7 @@ canvas#card {
         <input id="tags" type="text" placeholder="#AIProducts #Evals" autocomplete="off">
         <div class="row">
           <label class="check"><input id="hook" type="checkbox"> Make the first paragraph a big hook</label>
+          <label class="check"><input id="mark" type="checkbox"> Show "Made with cards.agakash.com"</label>
         </div>
       </div>
 
@@ -154,6 +168,7 @@ canvas#card {
             <button type="button" data-size="story">Story 9:16</button>
           </div>
         </div>
+        <div class="row" id="brandRow"></div>
       </div>
     </div>
   </section>
@@ -176,11 +191,12 @@ canvas#card {
       <button id="clear" class="btn ghost" type="button">Clear post</button>
     </div>
     <div id="status" class="status" role="status"></div>
+    <div id="prompt" aria-live="polite"></div>
   </section>
 </main>
 <footer class="foot">
   <p>Built by <a href="https://www.agakash.com">Akash Agrawal</a> &middot; <a href="https://github.com/akashag1508/post-card-maker">Source on GitHub</a></p>
-  <p>Privacy: your post, name and photo stay in your browser and are never uploaded. Fonts load from Google Fonts, and the host may count page views without cookies. Make cards only in your own name or with permission.</p>
+  <p>Your post, name and photo on the card stay in your browser. Details you send through a form are saved, and analytics measure visits. <a href="/privacy">Privacy</a> &middot; <button type="button" class="linkish" id="cookieSettings">Cookie settings</button><br>Make cards only in your own name or with permission.</p>
 </footer>
 
 <script>
@@ -203,7 +219,7 @@ canvas#card {
   const els = {}; FIELDS.forEach(k => els[k] = $(k));
 
   const state = { name: '', handle: '', verified: false, photo: '', text: '', tags: '',
-                  size: 'portrait', theme: 'light', mode: 'single', hook: false };
+                  size: 'portrait', theme: 'light', mode: 'single', hook: false, mark: true, accent: '' };
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   if (!CARD[state.theme]) state.theme = 'light';
   // cards.agakash.com/#demo shows a sample card (used for the share image).
@@ -328,7 +344,9 @@ canvas#card {
   function draw(i) {
     const H = HEIGHTS[state.size];
     if (canvas.height !== H) canvas.height = H;
-    const c = CARD[state.theme];
+    const c = Object.assign({}, CARD[state.theme]);
+    let hookColour = c.text;
+    if (state.accent && localStorage.getItem('pcm:unlocked')) { c.tag = state.accent; hookColour = state.accent; }
     const blocks = pages[i] || [];
     const many = pages.length > 1;
     ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
@@ -360,7 +378,7 @@ canvas#card {
     blocks.forEach((b, n) => {
       if (n) y += b.gap;
       font(b.weight, b.fs);
-      ctx.fillStyle = c[b.colour];
+      ctx.fillStyle = (state.hook && i === 0 && n === 0) ? hookColour : c[b.colour];
       for (const l of b.lines) {
         if (y + b.lineH <= H - 40) ctx.fillText(l, X, y + (b.lineH - b.fs * 1.2) / 2);
         y += b.lineH;
@@ -372,7 +390,13 @@ canvas#card {
       ctx.fillStyle = c.muted; font(500, 32);
       ctx.fillText(`${i + 1} / ${pages.length}`, X, fy);
       ctx.textAlign = 'right';
+      ctx.fillStyle = c.tag;
       ctx.fillText(i < pages.length - 1 ? 'Swipe \u2192' : handleText(), W - X, fy);
+      ctx.textAlign = 'left';
+    }
+    if (state.mark) {
+      ctx.fillStyle = c.muted; font(500, 24); ctx.textAlign = 'center';
+      ctx.fillText('Made with cards.agakash.com', W / 2, H - (state.size === 'story' ? 200 : 58));
       ctx.textAlign = 'left';
     }
   }
@@ -439,6 +463,7 @@ canvas#card {
       a.href = URL.createObjectURL(data); a.download = filename; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       say(`Saving ${filename}. If nothing appears, right-click the preview and save the image.`);
+      window.dispatchEvent(new Event('card:saved'));
       return true;
     }
     try { await downloads.save({ filename, data }); say(`Saved ${filename}.`); return true; }
@@ -510,7 +535,7 @@ canvas#card {
     els[k].value = state[k];
     els[k].addEventListener('input', () => { state[k] = els[k].value; persist(); schedule(); });
   });
-  ['verified', 'hook'].forEach(k => {
+  ['verified', 'hook', 'mark'].forEach(k => {
     $(k).checked = !!state[k];
     $(k).addEventListener('change', () => { state[k] = $(k).checked; persist(); schedule(); });
   });
@@ -555,6 +580,16 @@ canvas#card {
     persist(); render(); els.text.focus();
   });
 
+  // Used by extras.js (templates and brand colour).
+  window.cardMaker = {
+    useHook(line) {
+      state.text = line + (state.text ? '\n\n' + state.text : ''); state.hook = true;
+      els.text.value = state.text; $('hook').checked = true; page = 0; persist(); render(); els.text.focus();
+    },
+    accent: () => state.accent,
+    setAccent(v) { state.accent = v; persist(); render(); },
+  };
+
   // ---------- startup ----------
   loadPhoto();
   render();
@@ -566,5 +601,6 @@ canvas#card {
   }
 })();
 </script>
+<script src="/extras.js"></script>
 </body>
 </html>
